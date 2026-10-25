@@ -1,0 +1,790 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index, follow"><title>GR01 Santa Maria: weather for each stage</title>
+<meta name="description" content="Hour-by-hour forecast for each stage of the GR01 round Santa Maria (Azores) on the day you walk it, for where you will be each hour, with a go / caution / skip call for the exposed stretches.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>
+:root{--fg:#1d2327;--muted:#5f6b73;--bg:#fff;--line:#e3e6e8;--soft:#f4f7f5;--accent:#1f6f50;--warn:#fff6e0;--warn-line:#e5b94e;--rain:#2b6cb0}
+@media (prefers-color-scheme:dark){:root{--fg:#e3e6e8;--muted:#9aa5ac;--bg:#121516;--line:#2c3235;--soft:#1a2120;--accent:#6fcf9f;--warn:#2a2416;--warn-line:#8a6d22;--rain:#7fb3ea}}
+*{box-sizing:border-box}
+body{font:16px/1.55 -apple-system,system-ui,"Segoe UI",sans-serif;max-width:58rem;margin:0 auto;padding:1.2rem 1rem 4rem;color:var(--fg);background:var(--bg)}
+a{color:var(--accent)} h1{font-size:1.6rem;line-height:1.25;margin:.3rem 0 .2rem} h2{margin:2rem 0 .4rem;padding-top:.6rem;border-top:2px solid var(--line);font-size:1.25rem}
+h3{margin:.2rem 0 .1rem;font-size:1.05rem}
+.sub,.wx-status,.note{color:var(--muted);font-size:.9rem;margin:.2rem 0}
+button{font:inherit;font-size:.85rem;padding:.25rem .7rem;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--fg);cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+select,input[type=date]{font:inherit;font-size:.9rem;padding:.15rem .3rem;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.wx-warn{padding:.5rem .8rem;border-radius:6px;border-left:4px solid var(--warn-line);background:var(--warn)}
+.wx-orange{border-left-color:#e07b1a}.wx-red{border-left-color:#c62828}
+.wx-ok{color:var(--muted);font-size:.9rem}
+.wx-badge{display:inline-block;padding:.05rem .5rem;border-radius:999px;font-size:.8rem;font-weight:700;white-space:nowrap}
+.wx-dry{background:#e3f4ea;color:#1f6f50}.wx-showers{background:#fff1d6;color:#8a5a00}.wx-wet{background:#dbe9fb;color:#1d4f91}
+@media (prefers-color-scheme:dark){.wx-dry{background:#1d3a2b;color:#8fe0b4}.wx-showers{background:#3a2e14;color:#f3c76b}.wx-wet{background:#1c2c45;color:#9cc6f5}}
+.wx-wcalm{background:#e3f4ea;color:#1f6f50}.wx-wbreezy{background:#eceff1;color:#37474f}.wx-wstrong{background:#ffe7d1;color:#a14a00}.wx-wgale{background:#fbd5d5;color:#a11d1d}
+.wx-sky{background:#eceff1;color:#37474f}
+.wx-xgo{background:#e3f4ea;color:#1f6f50}.wx-xcaution{background:#ffe7d1;color:#a14a00}.wx-xskip{background:#fbd5d5;color:#a11d1d}
+@media (prefers-color-scheme:dark){.wx-xgo{background:#1d3a2b;color:#8fe0b4}.wx-xcaution{background:#3d2a17;color:#ffb877}.wx-xskip{background:#3d1b1b;color:#ff9c9c}}
+@media (prefers-color-scheme:dark){.wx-wcalm{background:#1d3a2b;color:#8fe0b4}.wx-wbreezy,.wx-sky{background:#2a3134;color:#cfd8dc}.wx-wstrong{background:#3d2a17;color:#ffb877}.wx-wgale{background:#3d1b1b;color:#ff9c9c}}
+.trip{border:1px solid var(--line);border-radius:10px;padding:.6rem .8rem;margin:.8rem 0}
+.trip .leg{padding:.35rem 0;border-bottom:1px solid var(--line);font-size:.9rem}.trip .leg:last-of-type{border-bottom:0}
+.trip .when{display:flex;flex-wrap:wrap;gap:.3rem .8rem;align-items:center;margin-top:.2rem}.trip .when span{white-space:nowrap}
+.day{margin:1.4rem 0;padding:.8rem;border:1px solid var(--line);border-radius:10px}
+.day.is-today{border:2px solid var(--accent)}
+.day p{margin:.3rem 0}
+.grid{overflow-x:auto;margin-top:.5rem}
+.grid table{border-collapse:collapse;font-size:.78rem;min-width:100%}
+.grid th,.grid td{padding:.2rem .25rem;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+.grid th{position:sticky;left:0;background:var(--bg);text-align:left;font-weight:600;color:var(--muted)}
+.grid .walk{background:var(--soft)} .grid .hr.walk{font-weight:700}
+.grid .gusty{color:#c2410c;font-weight:700}.grid .gale{color:#c62828;font-weight:800}
+.grid .plan{font-size:.72rem;color:var(--muted)}.grid .plan.at{color:var(--fg);font-weight:600;white-space:normal;display:inline-block;max-width:4.6rem;line-height:1.15}
+.grid td.nowcol{box-shadow:inset 2px 0 0 var(--accent),inset -2px 0 0 var(--accent)}.grid tr:first-child td.nowcol{color:var(--accent)}
+.dots{letter-spacing:-1px;color:var(--rain)}
+.late{margin-top:.7rem;padding:.6rem .7rem;border-radius:8px;background:var(--soft);font-size:.9rem}.late ul{margin:.3rem 0;padding-left:1.1rem}.late p{margin:.3rem 0}
+.today-box{padding:.6rem .8rem;border-radius:8px;background:var(--soft);border-left:4px solid var(--accent)}
+.lines p{margin:.25rem 0}.lines b{display:inline-block;min-width:3.2rem}
+.now{display:flex;gap:.4rem;overflow-x:auto;padding:.3rem 0}
+.now div{flex:0 0 auto;min-width:3.6rem;text-align:center;padding:.35rem .3rem;border:1px solid var(--line);border-radius:8px;font-size:.8rem}
+.now b{display:block;font-size:.85rem}
+.tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}
+iframe{width:100%;height:520px;border:0;border-radius:10px;background:var(--soft)}
+#radar,#sat{height:430px;border-radius:10px;background:var(--soft)}
+#front{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+.radar-bar{display:flex;gap:.6rem;align-items:center;font-size:.9rem;margin:.4rem 0}
+</style><link rel="manifest" href="../app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GR01"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#ffffff"><link rel="apple-touch-icon" href="../app-icon-180.png"><script>if (navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) { document.documentElement.classList.add('sm-app'); const v = document.querySelector('meta[name=viewport]'); if (v && !/viewport-fit/.test(v.content)) v.content += ', viewport-fit=cover'; }</script></head><body>
+<p class="sub"><a href="../">← The guide</a> · <a href="../map/">The map</a></p>
+<h1>GR01 Santa Maria: weather for each stage</h1>
+<p class="note">Set the day you walk Stage 1 and the time you set off each day. Each stage is then forecast for its day, hour by hour, for where the timetable has you at each walking hour.</p>
+<p class="wx-status" id="status">Loading the forecast…</p>
+<p><button id="refresh" type="button">Update now</button></p>
+<div id="warn"></div>
+
+<div class="trip" id="trip"></div>
+<div id="today"></div>
+
+<h2>Next 12 hours</h2>
+<p class="note" id="now-where"></p>
+<div class="now" id="now"></div>
+
+<h2>Rain, wind and cloud, stage by stage</h2>
+<p class="note">Shaded columns are your walking hours, and <b>Plan</b> is where the stage's timetable has you at each hour if you leave at the time you set. In walking hours the forecast is for that spot on the route; before and after, for the stage's main point. <b>Models</b> shows how many of five forecast models (ECMWF, GFS, ICON, UKMO, Météo-France) have rain that hour; when most agree, believe it. Gusts of 50 km/h or more are in orange, 70 or more in red. <b>Low</b> is low cloud: at 70% or more, hills and viewpoints are likely in cloud. The forecast reaches 7 days ahead.</p>
+<div id="days"></div>
+
+<h2>Radar: the last two hours</h2>
+<p class="note">Rain seen by the Azores weather radar (via RainViewer), every 10 minutes, on a loop. Watch which way the showers are moving to see what's coming in the next hour. Darker blue means heavier rain. The radar's detail is about 1 km, so it blurs when you zoom in close. The orange line is today's stage; the dashed lines are the others.</p>
+<div id="radar"></div>
+<p class="radar-bar"><button id="rplay" type="button">Pause</button><span id="rtime"></span></p>
+
+<h2>Satellite: cloud movement</h2>
+<p class="note">Meteosat (EUMETSAT) GeoColour images of the central Azores, every 20 minutes over the last 3 hours, on a loop. By day it's true colour. At night low cloud shows grey-blue and high cloud bright, and the islands show as lights. Watch which way the cloud bands are moving. The orange dot is Santa Maria.</p>
+<div id="sat"></div>
+<p class="radar-bar"><button id="splay" type="button">Pause</button><span id="stime">Needs a signal.</span></p>
+
+<h2>Pressure and fronts</h2>
+<p class="note">Forecast charts for the North Atlantic from the German weather service (DWD, ICON model). They show isobars in hPa, rain and shower symbols, and temperature as colours. Warm fronts are red, cold fronts blue and occluded fronts purple. The Azores are on the left, roughly level with southern Portugal. When isobars bunch up over them, expect strong wind; a front crossing them means a band of rain. Each button is the time the chart is valid for (Azores time), and it's also printed at the bottom of the chart. They update twice a day. Tap a chart to open it full size.</p>
+<div class="tabs" id="ftabs"></div>
+<img id="front" alt="DWD forecast chart of pressure and fronts over the North Atlantic" referrerpolicy="no-referrer" loading="lazy">
+
+<h2>Live maps</h2>
+<p class="note">Windy, ECMWF model: rain, mean wind, gusts, all cloud, low cloud, pressure and temperature. Press play to run the forecast forward, or tap the island for a point forecast.</p>
+<div class="tabs" id="tabs">
+  <button type="button" data-o="rain" aria-pressed="true">Rain</button><button type="button" data-o="wind" aria-pressed="false">Wind</button><button type="button" data-o="gust" aria-pressed="false">Gusts</button><button type="button" data-o="clouds" aria-pressed="false">Clouds</button><button type="button" data-o="lclouds" aria-pressed="false">Low cloud</button><button type="button" data-o="pressure" aria-pressed="false">Pressure</button><button type="button" data-o="temp" aria-pressed="false">Temperature</button>
+</div>
+<iframe id="windy" title="Windy weather map of Santa Maria" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+<h2>How this works</h2>
+<p class="note">Your phone fetches the forecast itself from Open-Meteo: the best-match forecast and five separate models for points every kilometre along each stage, and the marine forecast for the south and north coasts. It keeps the last copy and asks again once that copy is more than 2 hours old, while the page is open or when you come back to it. With no signal it shows the last copy and says how old it is. Your stage days and start times stay on your phone too. The warnings and the Vila do Porto forecast come from IPMA, the Portuguese weather service. The radar, satellite, fronts charts and Windy need a signal. Times are Azores local time and follow the clock changes.</p>
+<p class="note">The timetable is a steady walking pace with stops for a rest and lunch; if you walk faster or slower, the spots move. Opening hours of the stops were checked in October 2026: they change with the day of the week and the season.</p>
+<p class="note">Sources: forecast by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), with the ECMWF, GFS, ICON, UKMO and Météo-France models; warnings and the Vila do Porto forecast by <a href="https://www.ipma.pt/">IPMA</a>; radar by <a href="https://www.rainviewer.com/">RainViewer</a>; satellite images by <a href="https://view.eumetsat.int/">EUMETSAT</a>; fronts charts by <a href="https://www.dwd.de/">DWD</a>; live maps by <a href="https://www.windy.com/">Windy</a>. Route and map: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL), dark base map © CARTO.</p>
+
+<script>(() => {
+  const STAGES = [{ "n": 1, "title": "Vila do Porto → Malbusca", "place": "Praia Formosa", "lat": 36.951, "lon": -25.098, "sea": "s", "start": 570, "plan": [[0, 0, "Vila do Porto"], [30, 2, "Pedreira do Campo"], [105, 5.9, "Prainha"], [195, 8.3, "Praia Formosa"], [240, 8.3, "Praia Formosa"], [330, 11.3, "Malbusca"]], "times": [[195, "Praia Formosa campsite bar", "09:00", "22:00"], [195, "O Paquete, Praia Formosa", "11:00", "20:00"], [330, "Malbusca grocery (1.1 km from the shelter)", "09:00", "18:00"]], "exposed": null, "km": 11.3 }, { "n": 2, "title": "Malbusca → Lapa", "place": "Maia", "lat": 36.942, "lon": -25.016, "sea": "s", "start": 570, "plan": [[0, 0, "Malbusca"], [60, 2.7, "Maloás"], [165, 6.8, "Cardal"], [240, 10.1, "Maia"], [285, 10.1, "Maia"], [315, 11.3, "Aveiro falls"], [360, 12.7, "Lapa"]], "times": [[240, "Flor da Maia, Maia (if still open for the season)", "12:00", "24:00"]], "exposed": { "what": "The climb from Maia to Lapa", "from": 270, "to": 390, "alt": "take the road from Maia up to Lapa" }, "km": 12.7 }, { "n": 3, "title": "Lapa → Norte", "place": "São Lourenço", "lat": 36.988, "lon": -25.055, "sea": "n", "start": 570, "plan": [[0, 0, "Lapa"], [30, 1.5, "Santo Espírito"], [50, 1.5, "Santo Espírito"], [135, 6.5, "Espigão"], [180, 8.3, "São Lourenço"], [225, 8.3, "São Lourenço"], [270, 9.6, "Barreiro"], [390, 14.3, "Norte"]], "times": [[30, "café by Santo Espírito church", "10:00", "22:00"], [30, "Museu de Santa Maria, Santo Espírito", "09:30", "17:00"]], "exposed": { "what": "The vineyard stairs at São Lourenço", "from": 90, "to": 210, "alt": "take them slowly, or wait out a shower at the viewpoint shelter" }, "km": 14.3 }, { "n": 4, "title": "Norte → Raposo", "place": "Pico Alto (587 m)", "lat": 36.983, "lon": -25.091, "sea": "n", "start": 480, "plan": [[0, 0, "Norte"], [100, 4.4, "Santa Bárbara"], [120, 4.4, "Santa Bárbara"], [155, 6.3, "Poço da Pedreira"], [270, 11.6, "Pico Alto"], [300, 11.6, "Pico Alto"], [345, 13.4, "Caldeira"], [450, 17.3, "Raposo"]], "times": [[100, "Alice Baptista grocery-café, Santa Bárbara", "07:30", "22:00"]], "exposed": { "what": "Pico Alto", "from": 180, "to": 420, "alt": "take a taxi from Santa Bárbara to the Raposo shelter" }, "km": 17.3 }, { "n": 5, "title": "Raposo → Vila do Porto", "place": "Anjos", "lat": 37.005, "lon": -25.155, "sea": "n", "start": 480, "plan": [[0, 0, "Raposo"], [20, 1.6, "Faneca"], [135, 6.4, "Anjos"], [165, 6.4, "Anjos"], [300, 13.5, "west coast"], [440, 20.7, "airport"], [484, 23.6, "Vila do Porto"]], "times": [[135, "Bar dos Anjos (opens 11:00 or 12:00)", "11:00", "22:00"]], "exposed": null, "km": 23.6 }];
+  const ROUTE = { "1": [[36.9467, -25.1467], [36.9465, -25.1467], [36.9471, -25.1457], [36.9477, -25.1453], [36.9473, -25.1453], [36.9479, -25.1438], [36.9478, -25.1436], [36.9469, -25.1444], [36.9459, -25.1445], [36.9459, -25.1436], [36.9458, -25.1425], [36.945, -25.1419], [36.9451, -25.1405], [36.9447, -25.1388], [36.9444, -25.1374], [36.9449, -25.1373], [36.9477, -25.1361], [36.9475, -25.1356], [36.947, -25.1352], [36.9468, -25.1354], [36.9463, -25.1349], [36.9457, -25.1333], [36.9459, -25.1319], [36.9465, -25.1308], [36.9476, -25.1288], [36.9481, -25.1286], [36.9483, -25.128], [36.9487, -25.127], [36.9491, -25.1272], [36.9486, -25.1263], [36.9488, -25.126], [36.9487, -25.1252], [36.9488, -25.1239], [36.9487, -25.1235], [36.9496, -25.1227], [36.9502, -25.1214], [36.9509, -25.1198], [36.951, -25.1184], [36.9515, -25.1176], [36.9526, -25.1171], [36.953, -25.1168], [36.9552, -25.1153], [36.9564, -25.115], [36.9556, -25.1144], [36.955, -25.1139], [36.955, -25.1136], [36.9549, -25.1137], [36.9548, -25.1134], [36.9555, -25.1131], [36.9552, -25.1124], [36.9551, -25.1117], [36.9547, -25.1112], [36.9546, -25.1106], [36.9541, -25.11], [36.9538, -25.11], [36.9536, -25.1103], [36.9534, -25.1104], [36.9533, -25.111], [36.9527, -25.1111], [36.9523, -25.1112], [36.9524, -25.1114], [36.9521, -25.1106], [36.9519, -25.1105], [36.9517, -25.1099], [36.9515, -25.1095], [36.9512, -25.1087], [36.9515, -25.1087], [36.9517, -25.1087], [36.9517, -25.1084], [36.9519, -25.1081], [36.9526, -25.1076], [36.953, -25.1072], [36.9534, -25.1071], [36.9538, -25.1069], [36.9548, -25.1061], [36.9549, -25.1056], [36.9549, -25.1046], [36.9544, -25.1037], [36.9554, -25.1036], [36.9564, -25.1033], [36.9552, -25.1028], [36.9543, -25.1022], [36.9518, -25.1019], [36.9516, -25.1009], [36.9521, -25.1003], [36.9528, -25.0979], [36.953, -25.0971], [36.9527, -25.0962], [36.9529, -25.095], [36.9531, -25.0955], [36.9535, -25.096], [36.954, -25.0956], [36.9535, -25.0955], [36.9537, -25.0951], [36.9545, -25.0938], [36.9542, -25.0934], [36.9545, -25.0931], [36.9542, -25.0931], [36.9539, -25.0927], [36.954, -25.0916], [36.9538, -25.091], [36.9536, -25.0883], [36.954, -25.0857], [36.9536, -25.0855], [36.9527, -25.0865], [36.9511, -25.0854], [36.9506, -25.0827], [36.9495, -25.0823], [36.9487, -25.0813], [36.9478, -25.0799], [36.9478, -25.079], [36.9474, -25.0784], [36.947, -25.0776], [36.9464, -25.0778], [36.9461, -25.0779]], "2": [[36.9461, -25.0779], [36.9445, -25.0768], [36.9436, -25.0769], [36.9425, -25.0776], [36.9378, -25.0744], [36.9355, -25.0722], [36.9348, -25.0728], [36.9342, -25.0718], [36.9331, -25.0713], [36.9323, -25.0707], [36.9316, -25.0682], [36.9309, -25.0679], [36.9306, -25.0673], [36.9304, -25.0666], [36.9312, -25.0658], [36.9314, -25.0645], [36.9312, -25.064], [36.9305, -25.0644], [36.9307, -25.0635], [36.9312, -25.0627], [36.9317, -25.0625], [36.9326, -25.0608], [36.9336, -25.0601], [36.9349, -25.0612], [36.9354, -25.0575], [36.936, -25.057], [36.9372, -25.0541], [36.9369, -25.0533], [36.9357, -25.0518], [36.9358, -25.051], [36.9346, -25.0504], [36.9353, -25.0501], [36.9352, -25.0498], [36.9352, -25.0491], [36.9357, -25.0489], [36.9357, -25.0478], [36.9359, -25.047], [36.9372, -25.046], [36.9386, -25.0438], [36.9396, -25.0432], [36.9406, -25.0421], [36.9415, -25.0421], [36.9408, -25.0409], [36.94, -25.0385], [36.9398, -25.0369], [36.9389, -25.0358], [36.9385, -25.0345], [36.9377, -25.0309], [36.938, -25.0288], [36.9376, -25.0281], [36.9375, -25.0261], [36.9373, -25.0225], [36.936, -25.0206], [36.9352, -25.0208], [36.9336, -25.0206], [36.9336, -25.0211], [36.9331, -25.0209], [36.9328, -25.0205], [36.9331, -25.0199], [36.9322, -25.0197], [36.9323, -25.0194], [36.9333, -25.0193], [36.9348, -25.0189], [36.9362, -25.0186], [36.9361, -25.0181], [36.9371, -25.0171], [36.9386, -25.0157], [36.9393, -25.0149], [36.9407, -25.014], [36.9434, -25.0151], [36.9441, -25.0164], [36.945, -25.0165], [36.9449, -25.0173], [36.945, -25.0176], [36.9452, -25.0179], [36.9455, -25.0185], [36.9459, -25.0191], [36.9458, -25.0193], [36.946, -25.0194], [36.947, -25.0204], [36.9475, -25.0211], [36.9479, -25.0219], [36.9482, -25.0221], [36.9476, -25.0239], [36.9479, -25.0242], [36.9484, -25.0258], [36.9485, -25.0273], [36.9484, -25.0276], [36.9491, -25.0278], [36.9498, -25.0286], [36.9528, -25.0282], [36.9534, -25.0283]], "3": [[36.9534, -25.0283], [36.955, -25.029], [36.9556, -25.0297], [36.9554, -25.0307], [36.9561, -25.0315], [36.956, -25.0319], [36.9566, -25.0325], [36.9564, -25.033], [36.9565, -25.0344], [36.9567, -25.0348], [36.9565, -25.038], [36.9562, -25.0395], [36.9559, -25.0417], [36.9559, -25.0416], [36.9559, -25.0411], [36.9577, -25.0417], [36.9576, -25.0432], [36.9579, -25.0444], [36.9588, -25.045], [36.9594, -25.0452], [36.9598, -25.0452], [36.9605, -25.0449], [36.962, -25.0449], [36.9629, -25.045], [36.9634, -25.0454], [36.9646, -25.0453], [36.9657, -25.0456], [36.9659, -25.0454], [36.9663, -25.0465], [36.9668, -25.0494], [36.9671, -25.0494], [36.9678, -25.0486], [36.9682, -25.05], [36.9688, -25.0506], [36.9701, -25.0516], [36.9705, -25.0503], [36.9703, -25.0486], [36.9719, -25.0466], [36.9735, -25.045], [36.9751, -25.0426], [36.9759, -25.0423], [36.9763, -25.0429], [36.9771, -25.0437], [36.9781, -25.0449], [36.9791, -25.0446], [36.9799, -25.0439], [36.9803, -25.0443], [36.9804, -25.0451], [36.9807, -25.0473], [36.9806, -25.0484], [36.9809, -25.0486], [36.9817, -25.0487], [36.9818, -25.049], [36.9815, -25.0495], [36.9806, -25.0512], [36.9795, -25.052], [36.9797, -25.0523], [36.9799, -25.0525], [36.9797, -25.053], [36.9804, -25.0533], [36.9807, -25.0534], [36.9821, -25.0516], [36.983, -25.0513], [36.9835, -25.0507], [36.984, -25.0508], [36.9842, -25.0517], [36.9851, -25.0511], [36.9862, -25.0532], [36.9867, -25.0534], [36.9876, -25.0544], [36.9885, -25.0551], [36.9892, -25.0552], [36.9911, -25.0557], [36.9919, -25.0559], [36.9925, -25.059], [36.9926, -25.0592], [36.9928, -25.0594], [36.9927, -25.0596], [36.9919, -25.0598], [36.9917, -25.0606], [36.991, -25.0608], [36.9916, -25.062], [36.9939, -25.063], [36.9969, -25.062], [36.9974, -25.0608], [36.9989, -25.0608], [37.0002, -25.0608], [37.0014, -25.0613], [37.0019, -25.0616], [37.0028, -25.0617], [37.0035, -25.0618], [37.0039, -25.0618], [37.0067, -25.0583], [37.0071, -25.0582], [37.0081, -25.0592], [37.0088, -25.059], [37.0087, -25.0568], [37.0092, -25.0562], [37.0114, -25.0575], [37.0116, -25.058], [37.0123, -25.058], [37.0127, -25.0588], [37.0132, -25.0592], [37.0134, -25.0593], [37.0134, -25.0603], [37.0131, -25.0609], [37.0129, -25.0619], [37.0125, -25.0631], [37.0114, -25.0633], [37.0111, -25.0623], [37.0106, -25.0619], [37.0094, -25.0628], [37.0084, -25.062], [37.0072, -25.0626], [37.0063, -25.0634], [37.0062, -25.0638]], "4": [[37.0062, -25.0638], [37.0059, -25.0644], [37.006, -25.0651], [37.0054, -25.0669], [37.0046, -25.0675], [37.0052, -25.0688], [37.005, -25.0698], [37.0056, -25.0704], [37.0047, -25.0709], [37.0043, -25.0703], [37.0039, -25.0704], [37.0033, -25.0711], [37.0021, -25.0718], [37.0014, -25.0723], [37.001, -25.0725], [37.0004, -25.0733], [36.9997, -25.0735], [36.9987, -25.0735], [36.9979, -25.0737], [36.9974, -25.0745], [36.9961, -25.0739], [36.9945, -25.0737], [36.9929, -25.0744], [36.9927, -25.0737], [36.9926, -25.0743], [36.9918, -25.074], [36.9913, -25.0736], [36.9902, -25.0741], [36.9897, -25.0737], [36.989, -25.074], [36.9885, -25.0749], [36.9883, -25.0765], [36.9876, -25.0771], [36.9871, -25.077], [36.9868, -25.0764], [36.9865, -25.0753], [36.9863, -25.0735], [36.9867, -25.0718], [36.9862, -25.0701], [36.9851, -25.0693], [36.9848, -25.0687], [36.9854, -25.0683], [36.9873, -25.067], [36.9876, -25.0664], [36.9876, -25.0655], [36.9883, -25.0651], [36.988, -25.0635], [36.9879, -25.0624], [36.9881, -25.0619], [36.9877, -25.0619], [36.9868, -25.0628], [36.9861, -25.0623], [36.9851, -25.0612], [36.985, -25.0601], [36.9834, -25.0595], [36.9828, -25.0596], [36.9822, -25.0601], [36.9814, -25.0601], [36.9813, -25.0605], [36.9815, -25.0612], [36.981, -25.0618], [36.9805, -25.0642], [36.9802, -25.0649], [36.9794, -25.0647], [36.9786, -25.065], [36.9785, -25.0644], [36.9784, -25.0634], [36.9779, -25.0633], [36.9774, -25.0626], [36.9774, -25.0621], [36.9763, -25.0617], [36.9755, -25.0612], [36.9751, -25.0619], [36.9746, -25.0621], [36.9744, -25.063], [36.9738, -25.0637], [36.9737, -25.0641], [36.9736, -25.0646], [36.9734, -25.0651], [36.9731, -25.0667], [36.9725, -25.067], [36.9724, -25.0676], [36.9723, -25.0692], [36.9724, -25.0711], [36.9714, -25.0745], [36.9711, -25.0751], [36.9702, -25.0781], [36.9704, -25.0788], [36.9703, -25.0808], [36.9706, -25.0816], [36.9714, -25.0829], [36.9721, -25.084], [36.9735, -25.0845], [36.9745, -25.084], [36.9748, -25.0841], [36.9747, -25.0851], [36.9753, -25.0857], [36.9765, -25.0868], [36.9779, -25.0878], [36.9788, -25.0889], [36.9796, -25.0897], [36.9802, -25.0895], [36.9818, -25.0908], [36.9827, -25.0903], [36.9838, -25.0903], [36.9837, -25.0906], [36.9838, -25.0908], [36.9847, -25.0907], [36.9862, -25.0906], [36.9881, -25.0899], [36.9896, -25.0891], [36.9921, -25.0893], [36.993, -25.0897], [36.9938, -25.09], [36.9946, -25.091], [36.9953, -25.091], [36.9962, -25.0923], [36.9963, -25.0927], [36.9965, -25.0931], [36.9969, -25.0938], [36.9977, -25.094], [36.9971, -25.0946], [36.9965, -25.0962], [36.9959, -25.096], [36.9956, -25.0956], [36.9955, -25.0949], [36.9951, -25.0937], [36.9949, -25.0928], [36.9945, -25.0929], [36.9937, -25.0939], [36.993, -25.0947], [36.9921, -25.0962], [36.9917, -25.0984], [36.9909, -25.0999], [36.9915, -25.1032], [36.992, -25.1031], [36.9922, -25.1029], [36.9926, -25.1049], [36.993, -25.1065], [36.9927, -25.107], [36.9933, -25.1079], [36.994, -25.1073], [36.9947, -25.1071], [36.9954, -25.1076], [36.9956, -25.1077], [36.9964, -25.1079], [36.998, -25.1098], [36.999, -25.1104], [36.9999, -25.1116], [37.0006, -25.1131], [37.0013, -25.1129], [37.0017, -25.1129]], "5": [[37.0017, -25.1129], [37.0022, -25.1139], [37.0021, -25.1147], [37.001, -25.1148], [37.0004, -25.1146], [37.0006, -25.1149], [37.0005, -25.1155], [37.0004, -25.1158], [37.0008, -25.1163], [37.0004, -25.1173], [37.0007, -25.1185], [37, -25.1181], [36.9999, -25.119], [36.9997, -25.12], [36.9984, -25.1224], [36.9987, -25.1238], [36.9999, -25.1244], [37.0008, -25.1255], [37.0012, -25.1264], [37.0013, -25.1268], [37.0008, -25.1276], [37.0017, -25.1302], [37.0015, -25.1316], [37.0014, -25.1325], [37.0011, -25.133], [37.001, -25.1358], [37.0013, -25.1387], [37.0016, -25.1406], [37.0028, -25.1423], [37.0018, -25.1453], [37.0012, -25.1459], [37.0019, -25.1466], [37.002, -25.1472], [37.0023, -25.1469], [37.0037, -25.1485], [37.0043, -25.1485], [37.0049, -25.1483], [37.007, -25.1464], [37.0083, -25.1464], [37.0097, -25.1463], [37.0092, -25.1469], [37.0083, -25.1481], [37.0074, -25.1481], [37.0069, -25.1485], [37.0062, -25.1485], [37.0067, -25.1489], [37.008, -25.1503], [37.0075, -25.1518], [37.0062, -25.1527], [37.0058, -25.1528], [37.0058, -25.1534], [37.0061, -25.1543], [37.0057, -25.1558], [37.005, -25.1564], [37.0045, -25.1583], [37.0048, -25.1601], [37.0052, -25.1605], [37.0057, -25.1622], [37.0057, -25.1633], [37.0048, -25.1654], [37.0042, -25.1653], [37.0036, -25.1667], [37.0038, -25.1679], [37.0038, -25.169], [37.0036, -25.1694], [37.0035, -25.1699], [37.0029, -25.1695], [37.0022, -25.1697], [37.0005, -25.1695], [37.0001, -25.1688], [36.9994, -25.1688], [36.9989, -25.1701], [36.9989, -25.1703], [36.9983, -25.1709], [36.998, -25.1708], [36.9978, -25.1713], [36.9977, -25.1725], [36.9971, -25.1732], [36.9966, -25.1729], [36.9956, -25.173], [36.9945, -25.1724], [36.9939, -25.1729], [36.9932, -25.1738], [36.992, -25.1726], [36.9904, -25.1716], [36.9905, -25.1725], [36.9901, -25.1725], [36.9891, -25.1717], [36.9888, -25.1718], [36.9881, -25.1765], [36.9804, -25.1761], [36.979, -25.1771], [36.9777, -25.1785], [36.9768, -25.1781], [36.9752, -25.1774], [36.974, -25.1773], [36.9722, -25.1763], [36.9717, -25.1755], [36.9714, -25.175], [36.9708, -25.1737], [36.9703, -25.1732], [36.9698, -25.1731], [36.9682, -25.1728], [36.9681, -25.1724], [36.9678, -25.1724], [36.9676, -25.1725], [36.9665, -25.1721], [36.9662, -25.1721], [36.9651, -25.1722], [36.9641, -25.173], [36.9629, -25.173], [36.9617, -25.1728], [36.961, -25.1725], [36.9605, -25.1724], [36.9597, -25.1721], [36.9589, -25.1718], [36.9582, -25.1712], [36.9575, -25.1695], [36.9564, -25.1686], [36.955, -25.1678], [36.9548, -25.1678], [36.9524, -25.1666], [36.9499, -25.1663], [36.9483, -25.1656], [36.9474, -25.166], [36.9472, -25.1662], [36.9465, -25.1655], [36.9457, -25.1643], [36.9449, -25.164], [36.9447, -25.1651], [36.9445, -25.1644], [36.9441, -25.1641], [36.9441, -25.1635], [36.9432, -25.1623], [36.9428, -25.1617], [36.943, -25.1599], [36.9428, -25.1598], [36.9419, -25.1595], [36.941, -25.1578], [36.9405, -25.157], [36.9415, -25.1551], [36.9422, -25.153], [36.9428, -25.1526], [36.9436, -25.1519], [36.9446, -25.1539], [36.9458, -25.1529], [36.947, -25.1527], [36.9481, -25.1527], [36.9508, -25.1526], [36.959, -25.1547], [36.9599, -25.1546], [36.9611, -25.156], [36.9616, -25.1555], [36.9613, -25.1549], [36.9586, -25.1523], [36.9568, -25.1507], [36.9548, -25.1502], [36.9553, -25.1487], [36.9545, -25.1475], [36.9546, -25.1471], [36.9551, -25.1465], [36.9553, -25.1459], [36.9547, -25.145], [36.9553, -25.1442], [36.9547, -25.1437], [36.9531, -25.1441], [36.9524, -25.1432], [36.9497, -25.1446], [36.9468, -25.1466], [36.9467, -25.1467]] };
+  const MODELS = { "ecmwf_ifs025": "ECMWF", "gfs_seamless": "GFS", "icon_seamless": "ICON", "ukmo_seamless": "UKMO", "meteofrance_seamless": "Météo-France" };
+  const TOWN = [36.9467, -25.1467];
+  const TZ = "Atlantic/Azores";
+  const MAX_AGE = 2 * 36e5;
+  const KEY = "gr01-wx-v1", TRIP_KEY = "gr01-wx-trip-v1";
+  const SEA = { s: [36.93, -25.1], n: [37.02, -25.1] };
+  const $ = (id) => document.getElementById(id);
+  const pad = (h) => String(h).padStart(2, "0");
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const toMin = (s) => {
+    const [h, m] = s.split(":").map(Number);
+    return h * 60 + m;
+  };
+  const toHHMM = (m) => `${pad(Math.floor(m / 60) % 24)}:${pad(Math.round(m % 60))}`;
+  const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const local = (ms) => {
+    const p = Object.fromEntries(fmt.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+    return { date: `${p.year}-${p.month}-${p.day}`, hour: +p.hour, hm: `${p.hour}:${p.minute}` };
+  };
+  const hhmm = (ms) => local(ms).hm;
+  const today = () => local(Date.now()).date;
+  const addDays = (iso, k) => new Date(Date.parse(iso + "T12:00:00Z") + k * 864e5).toISOString().slice(0, 10);
+  const dayDiff = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
+  const dateFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+  const niceDate = (iso) => dateFmt.format(/* @__PURE__ */ new Date(iso + "T12:00:00Z")).replace(",", "");
+  const rad = Math.PI / 180;
+  const metres = (a, b) => 6371e3 * 2 * Math.asin(Math.sqrt(Math.sin((b[0] - a[0]) * rad / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin((b[1] - a[1]) * rad / 2) ** 2));
+  const PTS = [], ptIndex = {};
+  const addPt = (lat, lon) => {
+    const p = [+lat.toFixed(3), +lon.toFixed(3)], k = p.join(",");
+    if (!(k in ptIndex)) ptIndex[k] = PTS.push(p) - 1;
+    return ptIndex[k];
+  };
+  const TOWN_PI = addPt(TOWN[0], TOWN[1]);
+  STAGES.forEach((s) => {
+    s.pi = addPt(s.lat, s.lon);
+  });
+  const MAIN_N = PTS.length;
+  STAGES.forEach((s) => {
+    const line = ROUTE[s.n], cum = [0];
+    for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + metres(line[i - 1], line[i]));
+    const total = cum[cum.length - 1];
+    s.pointAt = (km) => {
+      const m = Math.max(0, Math.min(total, km / s.km * total));
+      const i = cum.findIndex((c) => c >= m);
+      if (i <= 0) return line[0];
+      const f = (m - cum[i - 1]) / (cum[i] - cum[i - 1] || 1), a = line[i - 1], b = line[i];
+      return [a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1])];
+    };
+    const kms = [];
+    for (let k = 0; k <= s.km + 1e-9; k++) kms.push(k);
+    if (s.km - kms[kms.length - 1] > 0.05) kms.push(s.km);
+    s.samples = kms.map((km) => {
+      const [lat, lon] = s.pointAt(km);
+      return { km, pi: addPt(lat, lon) };
+    });
+    s.dur = s.plan[s.plan.length - 1][0];
+  });
+  const SIG = PTS.map((p) => p.join(",")).join(";");
+  const load = () => {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY));
+      return d && d.sig === SIG ? d : null;
+    } catch {
+      return null;
+    }
+  };
+  const save = (d) => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(d));
+    } catch {
+    }
+    return d;
+  };
+  const OM = "https://api.open-meteo.com/v1/forecast";
+  const coords = (pts) => `latitude=${pts.map((p) => p[0]).join(",")}&longitude=${pts.map((p) => p[1]).join(",")}`;
+  const common = "&timeformat=unixtime&timezone=GMT&forecast_days=8";
+  const HOURLY = ["temperature_2m", "precipitation_probability", "precipitation", "weather_code", "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m", "cloud_cover", "cloud_cover_low"];
+  const getJSON = async (u, ms) => {
+    const ac = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = ac && setTimeout(() => ac.abort(), ms);
+    try {
+      const r = await fetch(u, { cache: "no-store", signal: ac ? ac.signal : void 0 });
+      if (!r.ok) throw new Error(`${r.status}`);
+      return await r.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  };
+  const optional = async (fn) => {
+    try {
+      return await fn();
+    } catch {
+      return null;
+    }
+  };
+  const round = (k, xs) => {
+    const dp = /precipitation$|precipitation_|temperature|wave/.test(k) && !/probability/.test(k) ? 1 : 0;
+    return xs.map((x) => x == null ? null : dp ? Math.round(x * 10) / 10 : Math.round(x));
+  };
+  async function fetchAll() {
+    const [best, models, marine, warn, ipma] = await Promise.all([
+      getJSON(`${OM}?${coords(PTS)}&hourly=${HOURLY.join(",")}&daily=sunrise,sunset&wind_speed_unit=kmh${common}`, 2e4),
+      getJSON(`${OM}?${coords(PTS)}&hourly=precipitation&models=${Object.keys(MODELS).join(",")}${common}`, 2e4),
+      getJSON(`https://marine-api.open-meteo.com/v1/marine?${coords([SEA.s, SEA.n])}&hourly=wave_height${common}`, 2e4),
+      // Santa Maria is in IPMA's eastern-group warning area, AOR; 3410100 is Vila do Porto.
+      optional(async () => (await getJSON("https://api.ipma.pt/open-data/forecast/warnings/warnings_www.json", 6e3)).filter((w) => w.idAreaAviso === "AOR").map((w) => ({ awarenessTypeName: w.awarenessTypeName, awarenessLevelID: w.awarenessLevelID, startTime: w.startTime, endTime: w.endTime, text: w.text }))),
+      optional(async () => (await getJSON("https://api.ipma.pt/open-data/forecast/meteorology/cities/daily/3410100.json", 6e3)).data.map((d) => ({ forecastDate: d.forecastDate, precipitaProb: d.precipitaProb, predWindDir: d.predWindDir })))
+    ]);
+    const B = [best].flat(), M = [models].flat(), W = [marine].flat();
+    if (B.length !== PTS.length || M.length !== PTS.length) throw new Error("points");
+    const time = B[0].hourly.time, k0 = Math.max(0, time.findIndex((t) => local(t * 1e3).date >= today()));
+    const cut = (h) => Object.fromEntries(Object.entries(h).filter(([k]) => k !== "time").map(([k, v]) => [k, round(k, v.slice(k0))]));
+    return save({
+      t: Date.now(),
+      sig: SIG,
+      time: time.slice(k0),
+      pts: B.map((b, i) => ({ h: cut(b.hourly), m: cut(M[i].hourly) })),
+      daily: B.slice(0, MAIN_N).map((b) => b.daily),
+      marine: W.map((w) => ({ time: w.hourly.time, wave_height: round("wave", w.hourly.wave_height) })),
+      warn,
+      ipma
+    });
+  }
+  const loadTrip = () => {
+    let t = null;
+    try {
+      t = JSON.parse(localStorage.getItem(TRIP_KEY));
+    } catch {
+    }
+    const ok = t && t.dates && t.starts && STAGES.every((s) => /^\d{4}-\d\d-\d\d$/.test(t.dates[s.n] || "") && Number.isFinite(t.starts[s.n]));
+    if (!ok || STAGES.every((s) => t.dates[s.n] < today())) t = { dates: {}, starts: { ...ok ? t.starts : {} } };
+    STAGES.forEach((s, i) => {
+      if (!t.dates[s.n]) t.dates[s.n] = addDays(today(), i);
+      if (!Number.isFinite(t.starts[s.n])) t.starts[s.n] = s.start;
+    });
+    return t;
+  };
+  const saveTrip = () => {
+    try {
+      localStorage.setItem(TRIP_KEY, JSON.stringify(trip));
+    } catch {
+    }
+  };
+  let trip = loadTrip();
+  saveTrip();
+  const plannedAt = (s, start, minute) => {
+    const p = s.plan, m = minute - start;
+    if (m < 0 || m > s.dur) return null;
+    for (let i = 0; i < p.length - 1; i++) {
+      const a = p[i][0], b = p[i + 1][0];
+      if (m >= a && m <= b) {
+        const f = b > a ? (m - a) / (b - a) : 0, km = p[i][1] + f * (p[i + 1][1] - p[i][1]);
+        return { km, place: f < 0.5 ? p[i][2] : p[i + 1][2], at: f < 0.15 || f > 0.85 || p[i][1] === p[i + 1][1] };
+      }
+    }
+    return null;
+  };
+  const walkHours = (s, start) => ({ from: Math.floor(start / 60), to: Math.ceil((start + s.dur) / 60) });
+  const along = (s, start) => {
+    const out = {}, w = walkHours(s, start);
+    for (let h = w.from; h < w.to; h++) {
+      const q = plannedAt(s, start, Math.max(start, Math.min(start + s.dur, h * 60 + 30)));
+      if (!q) continue;
+      const near = s.samples.reduce((a, x) => Math.abs(x.km - q.km) < Math.abs(a.km - q.km) ? x : a);
+      out[h] = { pi: near.pi, km: q.km };
+    }
+    return out;
+  };
+  const nightTest = (daily) => (t) => !daily || !daily.time.some((_, k) => t >= daily.sunrise[k] && t < daily.sunset[k]);
+  const rowAt = (data, k, pi, night, sea) => {
+    const H = data.pts[pi].h, Mo = data.pts[pi].m, n = k + 1, t = data.time[k];
+    const mm = Object.keys(MODELS).map((id) => Mo[`precipitation_${id}`]?.[n]).filter((v) => v != null);
+    const sk = sea ? sea.time.indexOf(t) : -1;
+    return {
+      t: t * 1e3,
+      h: local(t * 1e3).hour,
+      pi,
+      temp: H.temperature_2m[k],
+      prob: H.precipitation_probability[n] ?? null,
+      mm: H.precipitation[n] ?? null,
+      code: H.weather_code[k],
+      wind: H.wind_speed_10m[k],
+      gust: H.wind_gusts_10m[n] ?? H.wind_gusts_10m[k],
+      dir: H.wind_direction_10m[k],
+      cloud: H.cloud_cover?.[k],
+      low: H.cloud_cover_low?.[k],
+      wet: mm.filter((v) => v >= 0.2).length,
+      of: mm.length,
+      wave: sk >= 0 ? sea.wave_height[sk] : null,
+      night: night(t)
+    };
+  };
+  const seaOf = (data, s) => data.marine[s.sea === "n" ? 1 : 0];
+  function stageRows(data, s, date, start) {
+    const A = along(s, start), night = nightTest(data.daily[s.pi]), sea = seaOf(data, s), rows = [];
+    data.time.forEach((t, k) => {
+      const L2 = local(t * 1e3);
+      if (L2.date !== date || k + 1 >= data.time.length) return;
+      const a = A[L2.hour];
+      const r = rowAt(data, k, a ? a.pi : s.pi, night, sea);
+      if (a) {
+        r.along = true;
+        r.km = a.km;
+      }
+      rows.push(r);
+    });
+    return rows;
+  }
+  const isWet = (r) => r.mm >= 0.2 && (r.prob ?? 0) >= 40 || r.of && r.wet >= Math.max(3, Math.ceil(r.of * 0.6));
+  const runs = (rows, test) => {
+    const out = [];
+    let cur = null;
+    for (const r of rows) if (test(r)) {
+      if (cur && cur.to === r.h) cur.to = r.h + 1;
+      else out.push(cur = { from: r.h, to: r.h + 1 });
+    }
+    return out;
+  };
+  const span = (r) => `${pad(r.from)}:00–${pad(r.to)}:00`;
+  const WIND = (k) => k < 12 ? "light" : k < 29 ? "moderate" : k < 39 ? "fresh" : k < 50 ? "strong" : "gale-force";
+  const SKY = (c) => c < 25 ? "Sunny" : c < 60 ? "Sunny spells" : c < 85 ? "Mostly cloudy" : "Overcast";
+  const COMPASS = (deg) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round((deg % 360 + 360) % 360 / 45) % 8];
+  const mostCommon = (xs) => Object.entries(xs.reduce((m, x) => (m[x] = (m[x] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const sunsetOn = (data, pi, date) => {
+    const d = data.daily[pi];
+    if (!d) return null;
+    const k = d.time.findIndex((t) => local(t * 1e3 + 12 * 36e5).date === date);
+    return k < 0 ? null : d.sunset[k] * 1e3;
+  };
+  function exposedCall(rows, s, start) {
+    if (!s.exposed) return null;
+    const a = start + s.exposed.from, b = start + s.exposed.to;
+    const xs = rows.filter((r) => r.h * 60 < b && r.h * 60 + 60 > a);
+    if (!xs.length) return null;
+    const xg = Math.round(Math.max(0, ...xs.map((r) => r.gust ?? 0))), xw = Math.max(0, ...xs.map((r) => r.wind ?? 0));
+    const xwet = xs.filter(isWet).length, agree = Math.max(0, ...xs.map((r) => r.wet));
+    const call = xg >= 70 || xw >= 45 ? "skip" : xg >= 55 || xwet ? "caution" : "go";
+    const why = [`gusts to ${xg} km/h`];
+    if (xwet) why.push(`rain likely (${agree} of ${xs[0].of || 5} models)`);
+    return {
+      call,
+      label: { go: "Go", caution: "Caution", skip: "Skip" }[call],
+      what: s.exposed.what,
+      text: `${s.exposed.what}, about ${toHHMM(a)}–${toHHMM(b)}: ${why.join(", ")}.${call === "go" ? " Looks fine." : ` ${call === "skip" ? "Skip it" : "Think about the alternative"}: ${s.exposed.alt}.`}`
+    };
+  }
+  function summary(data, s, date, start) {
+    const rows = stageRows(data, s, date, start);
+    if (!rows.length) return { rows, none: true };
+    const w = walkHours(s, start), walk = rows.filter((r) => r.h >= w.from && r.h < w.to);
+    if (!walk.length) return { rows, none: true };
+    const wetRuns = runs(walk, isWet), wetN = walk.filter(isWet).length;
+    const maxProb = Math.max(0, ...walk.map((r) => r.prob ?? 0));
+    const sumMm = walk.reduce((a, r) => a + (r.mm || 0), 0);
+    const peak = walk.reduce((a, r) => !a || r.wet > a.wet ? r : a, null);
+    const level = wetN >= 3 || maxProb >= 60 ? "wet" : wetN || maxProb >= 30 ? "showers" : "dry";
+    const verdict = { wet: "Rain likely", showers: "Showers possible", dry: "Dry" }[level];
+    let rain = wetRuns.length ? `Rain most likely ${wetRuns.map(span).join(", ")}` : level !== "dry" ? `A ${maxProb}% chance of ${level === "wet" ? "rain" : "a shower"}` : "No rain expected";
+    if (sumMm >= 1) rain += `, about ${sumMm.toFixed(sumMm < 10 ? 1 : 0)} mm in walking hours`;
+    if (peak && peak.of && peak.wet >= 2) rain += `; ${peak.wet} of ${peak.of} models have rain at ${pad(peak.h)}:00`;
+    const dryRun = runs(rows.filter((r) => r.h >= 7 && r.h < 18), (r) => !isWet(r)).sort((a, b) => b.to - b.from - (a.to - a.from))[0];
+    if (wetN && dryRun) rain += `. Driest stretch: ${span(dryRun)}`;
+    const windMax = Math.max(0, ...walk.map((r) => r.wind ?? 0));
+    const gustRow = walk.reduce((a, r) => !a || r.gust > a.gust ? r : a, null);
+    const gust = gustRow ? Math.round(gustRow.gust) : 0;
+    const dir = mostCommon(walk.map((r) => COMPASS(r.dir)));
+    const windLevel = gust >= 70 || windMax >= 50 ? "gale" : gust >= 50 || windMax >= 39 ? "strong" : gust >= 35 || windMax >= 20 ? "breezy" : "calm";
+    const windVerdict = { gale: "Gale", strong: "Windy", breezy: "Breezy", calm: "Light wind" }[windLevel];
+    let wind = `${WIND(windMax).replace(/^./, (c) => c.toUpperCase())} ${dir} wind, up to ${Math.round(windMax)} km/h, gusts to ${gust} km/h`;
+    if (gust >= 50) wind += ` around ${pad(gustRow.h)}:00. Take care on exposed ridges and cliff paths`;
+    const clouds = walk.map((r) => r.cloud).filter((c) => c != null);
+    const cloudMean = clouds.length ? clouds.reduce((a, b) => a + b, 0) / clouds.length : null;
+    const lowRuns = runs(walk, (r) => (r.low ?? 0) >= 70).filter((r) => r.to - r.from >= 2);
+    const sky = cloudMean == null ? null : SKY(cloudMean);
+    let skyText = sky == null ? "" : `${sky} (${Math.round(cloudMean)}% cloud on average)`;
+    if (lowRuns.length) skyText += `; low cloud ${lowRuns.map(span).join(", ")}, so hills and viewpoints may be in cloud`;
+    const temps = walk.map((r) => r.temp).filter((t) => t != null);
+    const lo = Math.round(Math.min(...temps)), hi = Math.round(Math.max(...temps));
+    const ss = sunsetOn(data, s.pi, date);
+    return {
+      rows,
+      walk,
+      w,
+      level,
+      verdict,
+      maxProb,
+      sumMm,
+      rain,
+      windLevel,
+      windVerdict,
+      wind,
+      windMax: Math.round(windMax),
+      gust,
+      dir,
+      sky,
+      low: lowRuns.length > 0,
+      skyText,
+      exposed: exposedCall(rows, s, start),
+      waves: Math.max(0, ...walk.map((r) => r.wave ?? 0)),
+      temp: temps.length ? lo === hi ? `${lo} °C` : `${lo}–${hi} °C` : null,
+      sunset: ss ? hhmm(ss) : null
+    };
+  }
+  const ICON = (mm, prob, code, night, cloud) => code >= 95 ? "⛈️" : mm >= 0.5 ? "🌧️" : mm >= 0.1 && (prob ?? 0) >= 30 ? "🌦️" : code === 45 || code === 48 ? "🌫️" : cloud == null ? code <= 1 ? night ? "🌙" : "☀️" : "☁️" : cloud < 20 ? night ? "🌙" : "☀️" : cloud < 50 ? night ? "🌙" : "🌤️" : cloud < 85 ? night ? "☁️" : "⛅" : "☁️";
+  const ago = (t) => {
+    const m = Math.max(0, Math.round((Date.now() - t) / 6e4));
+    if (m < 60) return `${m} min ago`;
+    if (m < 48 * 60) return `${Math.floor(m / 60)} h ${m % 60} min ago`;
+    return `${Math.floor(m / 1440)} days ago`;
+  };
+  const status = (data, state) => {
+    if (!data) return state === "loading" ? "Loading the forecast…" : "No forecast yet: this needs a signal once.";
+    const L2 = local(data.t), old = Date.now() - data.t > MAX_AGE;
+    const when = `${L2.date === today() ? "" : niceDate(L2.date) + " "}${L2.hm}`;
+    if (state === "offline") return `<b>No signal</b>: showing the last copy, from ${when} Azores time (${ago(data.t)}). It updates when there's a signal again.`;
+    return `Updated ${when} Azores time (${ago(data.t)})${state === "loading" ? " · updating…" : old ? "" : `, next update about ${hhmm(data.t + MAX_AGE)}`}`;
+  };
+  const WARN_EN = { "Agitação Marítima": "rough sea", "Vento": "wind", "Precipitação": "rain", "Trovoada": "thunderstorms", "Nevoeiro": "fog", "Tempo Quente": "heat", "Tempo Frio": "cold" };
+  const whenFmt = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const whenW = (t) => esc(whenFmt.format(/* @__PURE__ */ new Date(t + "Z")).replace(",", ""));
+  const warnHTML = (data) => {
+    if (!data.warn) return "";
+    const ws = data.warn.filter((w) => w.awarenessLevelID !== "green" && /* @__PURE__ */ new Date(w.endTime + "Z") > Date.now() - 36e5);
+    if (!ws.length) return `<p class="wx-ok">IPMA warnings for Santa Maria: none in force.</p>`;
+    return ws.map((w) => `<p class="wx-warn wx-${esc(w.awarenessLevelID)}"><b>IPMA ${esc(w.awarenessLevelID)} warning: ${esc(WARN_EN[w.awarenessTypeName] || w.awarenessTypeName)}</b> · ${whenW(w.startTime)} – ${whenW(w.endTime)}${w.text ? ` · ${esc(w.text)}` : ""}</p>`).join("");
+  };
+  const covers = (data, date) => data && data.time.some((t, k) => k + 1 < data.time.length && local(t * 1e3).date === date);
+  const todayStage = () => STAGES.find((s) => trip.dates[s.n] === today());
+  const label = (s) => `Stage ${s.n} · ${esc(s.title)} · ${niceDate(trip.dates[s.n])}`;
+  const startOptions = (s, cur) => {
+    const xs = [];
+    for (let m = 5 * 60; m <= 14 * 60; m += 15) xs.push(m);
+    if (!xs.includes(cur)) xs.push(cur);
+    if (!xs.includes(s.start)) xs.push(s.start);
+    return xs.sort((a, b) => a - b).map((m) => `<option value="${m}"${m === cur ? " selected" : ""}>${toHHMM(m)}${m === s.start ? " (suggested)" : ""}</option>`).join("");
+  };
+  function tripHTML() {
+    const rows = STAGES.map((s) => `<div class="leg"><div><b>Stage ${s.n}</b> <small>${esc(s.title)}</small></div><div class="when"><input type="date" data-n="${s.n}" value="${trip.dates[s.n]}" aria-label="Day of Stage ${s.n}"><span><small>leave at</small> <select data-n="${s.n}" class="start" aria-label="Start time of Stage ${s.n}">${startOptions(s, trip.starts[s.n])}</select></span></div></div>`).join("");
+    return `<p style="margin:.1rem 0 .4rem"><b>Your stages</b> <button type="button" id="trip-today">Stage 1 today</button></p>${rows}<p class="note">Moving a stage to another day moves the stages after it by as many days (for a rest day, move the stage after it). Kept on this phone.</p>`;
+  }
+  const shade = (p) => `background:rgba(43,108,176,${Math.min(0.55, (p || 0) / 160)})`;
+  const grey = (c) => `background:rgba(120,130,140,${Math.min(0.45, (c || 0) / 220)})`;
+  const gcls = (g) => g >= 70 ? "gale" : g >= 50 ? "gusty" : "";
+  function dayCard(data, s) {
+    const date = trip.dates[s.n], start = trip.starts[s.n];
+    const head = `<h3>${label(s)}</h3>`;
+    if (date < today()) return `<div class="day" data-n="${s.n}">${head}<p class="note">This day has passed.</p>${leaveControl(s)}</div>`;
+    if (!data || !covers(data, date)) return `<div class="day" data-n="${s.n}">${head}<p class="note">${data ? "No forecast yet: the forecast reaches 7 days ahead." : "No forecast yet."}</p>${leaveControl(s)}</div>`;
+    const S = summary(data, s, date, start);
+    if (S.none) return `<div class="day" data-n="${s.n}">${head}<p class="note">No forecast yet.</p>${leaveControl(s)}</div>`;
+    const ip = (data.ipma || []).find((x) => x.forecastDate === date);
+    const rows = S.rows.filter((r) => r.h >= Math.min(6, S.w.from) && r.h <= Math.max(20, S.w.to));
+    const isWalk = (r) => r.h >= S.w.from && r.h < S.w.to;
+    const w = (r) => isWalk(r) ? "walk" : "";
+    const cell = (r, html, cls = "") => `<td class="${cls}${isWalk(r) ? " walk" : ""}">${html}</td>`;
+    const grid = `<div class="grid"><table><tr><th>Hour</th>${rows.map((r) => cell(r, pad(r.h), "hr")).join("")}</tr><tr><th>Plan</th>${rows.map((r) => {
+      const q = plannedAt(s, start, isWalk(r) ? Math.max(start, Math.min(start + s.dur, r.h * 60 + 30)) : r.h * 60 + 30);
+      return cell(r, q ? `<span class="plan${q.at ? " at" : ""}">${q.at ? esc(q.place) : "km " + q.km.toFixed(0)}</span>` : "");
+    }).join("")}</tr><tr><th></th>${rows.map((r) => cell(r, ICON(r.mm, r.prob, r.code, r.night, r.cloud))).join("")}</tr><tr><th>Rain %</th>${rows.map((r) => `<td class="${w(r)}" style="${shade(r.prob)}">${r.prob ?? "–"}</td>`).join("")}</tr><tr><th>mm</th>${rows.map((r) => cell(r, r.mm ? r.mm.toFixed(1) : "·")).join("")}</tr><tr><th>Models</th>${rows.map((r) => cell(r, r.of ? `<span class="dots">${"●".repeat(r.wet)}${"○".repeat(r.of - r.wet)}</span>` : "–")).join("")}</tr><tr><th>Wind</th>${rows.map((r) => cell(r, Math.round(r.wind))).join("")}</tr><tr><th>Gusts</th>${rows.map((r) => cell(r, Math.round(r.gust), gcls(r.gust))).join("")}</tr><tr><th>From</th>${rows.map((r) => cell(r, COMPASS(r.dir))).join("")}</tr><tr><th>Cloud %</th>${rows.map((r) => `<td class="${w(r)}" style="${grey(r.cloud)}">${r.cloud ?? "–"}</td>`).join("")}</tr><tr><th>Low %</th>${rows.map((r) => `<td class="${w(r)}" style="${grey(r.low)}">${r.low ?? "–"}</td>`).join("")}</tr><tr><th>°C</th>${rows.map((r) => cell(r, Math.round(r.temp))).join("")}</tr></table></div>`;
+    return `<div class="day" data-n="${s.n}">${head}<p><span class="wx-badge wx-${S.level}">${S.verdict}</span> <span class="wx-badge wx-w${S.windLevel}">${S.windVerdict}</span>${S.sky ? ` <span class="wx-badge wx-sky">${S.sky}${S.low ? ", low cloud" : ""}</span>` : ""}</p><p class="note">Forecast for where the timetable has you each walking hour (the Plan row); ${esc(s.place)} before and after · walking ${toHHMM(start)}–${toHHMM(start + s.dur)}${S.sunset ? ` · sunset ${S.sunset}` : ""}${S.waves ? ` · waves up to ${S.waves.toFixed(1)} m` : ""}</p>` + (S.exposed ? `<p class="exposed"><span class="wx-badge wx-x${S.exposed.call}">${S.exposed.label}</span> ${esc(S.exposed.text)}</p>` : "") + `<div class="lines"><p><b>Rain</b> ${S.rain}.</p><p><b>Wind</b> ${S.wind}.</p>${S.skyText ? `<p><b>Sky</b> ${S.skyText}.</p>` : ""}${S.temp ? `<p><b>Temp</b> ${S.temp} in walking hours.</p>` : ""}</div>` + (ip ? `<p class="note">IPMA for Vila do Porto: ${Math.round(+ip.precipitaProb)}% chance of rain, wind from the ${esc(ip.predWindDir)}.</p>` : "") + grid + leaveControl(s, data) + `</div>`;
+  }
+  function leaveControl(s, data) {
+    const date = trip.dates[s.n], start = trip.starts[s.n], arrive = start + s.dur;
+    let h = "";
+    const ss = data ? sunsetOn(data, s.pi, date) : null;
+    if (ss) {
+      const sunset = toMin(hhmm(ss)), margin = sunset - arrive, latest = sunset - s.dur;
+      h += margin < 0 ? `<p><b>⚠ Arrive about ${toHHMM(arrive)}, ${-margin} min after sunset (${hhmm(ss)})</b>, and it's dark about 25 min after sunset. Leave by <b>${toHHMM(latest)}</b>, or plan to finish by taxi from the last road.</p>` : margin < 30 ? `<p><b>Tight:</b> arrive about ${toHHMM(arrive)}, ${margin} min before sunset (${hhmm(ss)}). Have a head torch ready before the last stretch.</p>` : `<p>Arrive about ${toHHMM(arrive)}, ${Math.floor(margin / 60) ? `${Math.floor(margin / 60)} h ` : ""}${margin % 60} min before sunset (${hhmm(ss)}).</p>`;
+      h += `<p class="note">Latest start to arrive by sunset at the timetable's pace: ${toHHMM(latest)}.</p>`;
+    } else h += `<p>Arrive about ${toHHMM(arrive)}.</p>`;
+    if (s.times.length) h += "<ul>" + s.times.map(([off, what, open, close]) => {
+      const t = start + off, ok = t >= toMin(open) && t < toMin(close) - 15, early = t < toMin(open);
+      return `<li>${ok ? "✓" : "✗"} ${esc(what)} at about ${toHHMM(t)}${ok ? "" : early ? `: not open until ${open}` : `: closes ${close}`}</li>`;
+    }).join("") + "</ul>";
+    return `<div class="late"><b>If you leave at</b> <select data-n="${s.n}" class="start" aria-label="Start time of Stage ${s.n}">${startOptions(s, start)}</select>${h}</div>`;
+  }
+  function nowStrip(data) {
+    const s = todayStage(), out = [];
+    const pi = s ? s.pi : TOWN_PI, night = nightTest(data.daily[pi]), sea = data.marine[s && s.sea === "n" ? 1 : 0];
+    const A = s ? along(s, trip.starts[s.n]) : {};
+    data.time.forEach((t, k) => {
+      const ms = t * 1e3;
+      if (ms < Date.now() - 36e5 || out.length >= 12 || k + 1 >= data.time.length) return;
+      const L2 = local(ms), a = s && L2.date === trip.dates[s.n] ? A[L2.hour] : null;
+      const r = rowAt(data, k, a ? a.pi : pi, night, sea);
+      out.push(`<div><b>${L2.hm.slice(0, 2)}h</b>${ICON(r.mm, r.prob, r.code, r.night, r.cloud)}<br><span style="color:var(--rain)">${r.prob ?? "–"}%</span><br>${(r.mm || 0).toFixed(1)} mm<br>${COMPASS(r.dir)} ${Math.round(r.wind)}<br><span class="${gcls(r.gust)}">g ${Math.round(r.gust)}</span><br>☁ ${r.cloud ?? "–"}%<br>${Math.round(r.temp)}°</div>`);
+    });
+    $("now-where").textContent = `${s ? `Stage ${s.n} today: while walking, each hour is for where the timetable has you then; before and after, at ${s.place}` : "At Vila do Porto (no stage set for today)"}. Per hour: sky, rain chance, rain, wind (km/h) with gusts (g), cloud cover and temperature.`;
+    $("now").innerHTML = out.length ? out.join("") : '<p class="note">No hours left in this copy of the forecast.</p>';
+  }
+  function todayBox(data) {
+    const s = todayStage();
+    if (!s || !data || !covers(data, today())) return "";
+    const start = trip.starts[s.n], S = summary(data, s, today(), start);
+    if (S.none) return "";
+    const seen = [];
+    s.plan.forEach(([off, , place]) => {
+      const last = seen[seen.length - 1];
+      if (last && last.place === place) last.to = start + off;
+      else seen.push({ place, from: start + off });
+    });
+    const tl = seen.map((x) => `${esc(x.place)} ${toHHMM(x.from)}${x.to != null ? "–" + toHHMM(x.to) : ""}`).join(" · ");
+    return `<p class="today-box"><b>Today, Stage ${s.n} · ${esc(s.title)}:</b> ${S.verdict} · ${S.windVerdict}${S.sky ? ` · ${S.sky}` : ""}${S.temp ? `, ${S.temp}` : ""}.<br><small>Timetable: ${tl}</small><br>${S.rain}. ${S.wind}.${S.skyText ? ` ${S.skyText}.` : ""}${S.exposed ? `<br><span class="wx-badge wx-x${S.exposed.call}">${S.exposed.label}</span> ${esc(S.exposed.text)}` : ""} <a href="#stage-${s.n}">Hour by hour ↓</a></p>`;
+  }
+  let lastData = null, lastState = "cached", radarMap = null, routeLayer = null;
+  function render(data, state) {
+    if (data !== void 0) {
+      lastData = data;
+      lastState = state;
+    }
+    data = lastData;
+    state = lastState;
+    $("status").innerHTML = status(data, state);
+    $("warn").innerHTML = data ? warnHTML(data) : "";
+    $("trip").innerHTML = tripHTML();
+    $("today").innerHTML = todayBox(data);
+    if (data) nowStrip(data);
+    else {
+      $("now").innerHTML = "";
+      $("now-where").textContent = "";
+    }
+    $("days").innerHTML = STAGES.map((s) => dayCard(data, s)).join("");
+    const ts = todayStage();
+    document.querySelectorAll("#days .day").forEach((c) => {
+      c.id = `stage-${c.dataset.n}`;
+    });
+    const card = ts && $(`stage-${ts.n}`);
+    if (card) {
+      card.classList.add("is-today");
+      const hr = pad(local(Date.now()).hour), table = card.querySelector(".grid table");
+      const col = table ? [...table.rows[0].cells].findIndex((c) => c.textContent === hr) : -1;
+      if (col > 0) {
+        [...table.rows].forEach((r) => r.cells[col] && r.cells[col].classList.add("nowcol"));
+        card.querySelector(".grid").scrollLeft = Math.max(0, table.rows[0].cells[col].offsetLeft - 90);
+      }
+    }
+    drawRoute();
+  }
+  document.addEventListener("change", (e) => {
+    const el = e.target, n = el && el.dataset ? +el.dataset.n : 0;
+    if (!n) return;
+    if (el.matches("input[type=date]")) {
+      if (!/^\d{4}-\d\d-\d\d$/.test(el.value)) return;
+      const shift = dayDiff(trip.dates[n], el.value);
+      STAGES.forEach((s) => {
+        if (s.n >= n) trip.dates[s.n] = addDays(trip.dates[s.n], shift);
+      });
+    } else if (el.matches("select.start")) trip.starts[n] = +el.value;
+    else return;
+    saveTrip();
+    render();
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest || !e.target.closest("#trip-today")) return;
+    STAGES.forEach((s, i) => {
+      trip.dates[s.n] = addDays(today(), i);
+    });
+    saveTrip();
+    render();
+  });
+  let busy = false;
+  const refresh = async (force) => {
+    const c = load();
+    if (busy || !force && c && Date.now() - c.t < MAX_AGE) return;
+    busy = true;
+    render(c, "loading");
+    try {
+      render(await fetchAll(), "fresh");
+    } catch {
+      render(load(), "offline");
+    } finally {
+      busy = false;
+    }
+  };
+  render(load(), "cached");
+  refresh(false);
+  setInterval(() => refresh(false), 10 * 6e4);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refresh(false);
+  });
+  window.addEventListener("online", () => refresh(false));
+  $("refresh").onclick = () => refresh(true);
+  const day0 = today();
+  const checkDay = () => {
+    if (!document.hidden && today() !== day0) location.reload();
+  };
+  document.addEventListener("visibilitychange", checkDay);
+  window.addEventListener("pageshow", checkDay);
+  setInterval(checkDay, 10 * 6e4);
+  function drawRoute() {
+    if (!radarMap) return;
+    if (routeLayer) radarMap.removeLayer(routeLayer);
+    const ts = todayStage(), renderer = L.svg({ pane: "route" });
+    routeLayer = L.layerGroup(STAGES.map((s) => L.polyline(ROUTE[s.n], {
+      renderer,
+      interactive: false,
+      ...ts && s.n === ts.n ? { color: "#c2410c", weight: 4, opacity: 0.95 } : { color: "#5f6b73", weight: 2, opacity: 0.7, dashArray: "4 5" }
+    }))).addTo(radarMap);
+  }
+  (async () => {
+    if (!window.L) {
+      $("rtime").textContent = "The radar needs a signal.";
+      return;
+    }
+    const map = radarMap = L.map("radar", { zoomSnap: 0.5 }).setView([36.97, -25.1], 10);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 12, attribution: "© OpenStreetMap contributors" }).addTo(map);
+    map.createPane("route").style.zIndex = 450;
+    drawRoute();
+    let layers = [], frames = [], i = 0, playing = true;
+    const show = (k) => {
+      layers.forEach((l, j) => l.setOpacity(j === k ? 0.75 : 0));
+      if (frames[k]) $("rtime").textContent = `${hhmm(frames[k].time * 1e3)}${k === frames.length - 1 ? " (latest)" : ""}`;
+    };
+    const loadFrames = async () => {
+      try {
+        const meta = await getJSON("https://api.rainviewer.com/public/weather-maps.json", 8e3);
+        layers.forEach((l) => map.removeLayer(l));
+        frames = meta.radar.past.concat(meta.radar.nowcast || []);
+        layers = frames.map((f) => L.tileLayer(`${meta.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`, { opacity: 0, maxNativeZoom: 7, maxZoom: 12, attribution: 'Radar: <a href="https://www.rainviewer.com/">RainViewer</a>' }).addTo(map));
+        i = frames.length - 1;
+        show(i);
+      } catch {
+        $("rtime").textContent = "The radar needs a signal.";
+      }
+    };
+    await loadFrames();
+    setInterval(() => {
+      if (playing && frames.length && !document.hidden) {
+        i = (i + 1) % frames.length;
+        show(i);
+      }
+    }, 700);
+    setInterval(() => {
+      if (!document.hidden) loadFrames();
+    }, 10 * 6e4);
+    $("rplay").onclick = () => {
+      playing = !playing;
+      $("rplay").textContent = playing ? "Pause" : "Play";
+      if (!playing) {
+        i = frames.length - 1;
+        show(i);
+      }
+    };
+  })();
+  (() => {
+    if (!window.L) return;
+    const BOUNDS = [[34, -31], [40.5, -19]];
+    const BBOX = "-3450904.2,4028802.0,-2115070.3,4938869.2";
+    const map = L.map("sat", { zoomSnap: 0.5 }).fitBounds([[35.3, -28.6], [39.2, -21.4]]);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}.png", { maxZoom: 10, attribution: "© OpenStreetMap contributors © CARTO" }).addTo(map);
+    L.circleMarker([36.97, -25.1], { radius: 5, color: "#fff", weight: 2, fillColor: "#ff6d00", fillOpacity: 1 }).bindTooltip("Santa Maria", { permanent: true, direction: "right" }).addTo(map);
+    L.circleMarker([37.78, -25.5], { radius: 3, color: "#fff", weight: 1, fillColor: "#fff", fillOpacity: 0.7 }).bindTooltip("São Miguel", { permanent: true, direction: "right" }).addTo(map);
+    const url = (t) => `https://view.eumetsat.int/geoserver/wms?service=WMS&request=GetMap&version=1.3.0&layers=mtg_fd:rgb_geocolour&styles=&crs=EPSG:3857&bbox=${BBOX}&width=720&height=490&format=image/jpeg&time=${t.toISOString().slice(0, 16)}:00Z`;
+    let frames = [], i = 0, playing = true, lag = 20;
+    const show = (k) => {
+      frames.forEach((f, j) => f.layer.setOpacity(j === k ? 0.95 : 0));
+      if (frames[k]) $("stime").textContent = `${hhmm(frames[k].t.getTime())}${k === frames.length - 1 ? " (latest)" : ""}`;
+    };
+    const build = () => {
+      frames.forEach((f) => map.removeLayer(f.layer));
+      const end = new Date(Math.floor((Date.now() - lag * 6e4) / 6e5) * 6e5);
+      frames = Array.from({ length: 10 }, (_, k) => new Date(end.getTime() - (9 - k) * 20 * 6e4)).map((t) => ({ t, layer: L.imageOverlay(url(t), BOUNDS, { opacity: 0, attribution: 'Meteosat: <a href="https://view.eumetsat.int/">EUMETSAT</a>' }).addTo(map) }));
+      frames[frames.length - 1].layer.once("error", () => {
+        if (lag < 60) {
+          lag += 10;
+          build();
+        } else $("stime").textContent = "No satellite images right now (or no signal).";
+      });
+      i = frames.length - 1;
+      show(i);
+    };
+    build();
+    setInterval(() => {
+      if (playing && frames.length && !document.hidden) {
+        i = (i + 1) % frames.length;
+        show(i);
+      }
+    }, 800);
+    setInterval(() => {
+      if (!document.hidden) {
+        lag = 20;
+        build();
+      }
+    }, 20 * 6e4);
+    $("splay").onclick = () => {
+      playing = !playing;
+      $("splay").textContent = playing ? "Pause" : "Play";
+      if (!playing) {
+        i = frames.length - 1;
+        show(i);
+      }
+    };
+  })();
+  const STEPS = ["036", "048", "060", "084", "108"];
+  const CHART = (h) => `https://www.dwd.de/DWD/wetter/wv_spez/hobbymet/wetterkarten/ico_tkboden_na_${h}.png`;
+  const frontsFmt = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  async function fronts() {
+    const img = $("front"), tabs = $("ftabs");
+    const valid = {};
+    await Promise.all(STEPS.map(async (h) => {
+      try {
+        const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 5e3);
+        const r = await fetch(CHART(h), { method: "HEAD", signal: ac.signal, referrerPolicy: "no-referrer" });
+        clearTimeout(timer);
+        const lm = Date.parse(r.headers.get("last-modified") || "");
+        if (r.ok && lm) valid[h] = Math.floor((lm - 2 * 36e5) / (12 * 36e5)) * 12 * 36e5 + +h * 36e5;
+      } catch {
+      }
+    }));
+    const steps = STEPS.filter((h) => valid[h]);
+    tabs.innerHTML = "";
+    if (!steps.length) {
+      img.removeAttribute("src");
+      img.alt = "The fronts charts need a signal.";
+      tabs.innerHTML = '<span class="note">The charts need a signal.</span>';
+      return;
+    }
+    const pick = (b, h) => {
+      tabs.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      img.src = CHART(h);
+    };
+    const buttons = steps.map((h) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = frontsFmt.format(new Date(valid[h])).replace(",", "");
+      b.setAttribute("aria-pressed", "false");
+      b.onclick = () => pick(b, h);
+      tabs.appendChild(b);
+      return b;
+    });
+    const first = steps.findIndex((h) => valid[h] > Date.now() - 6 * 36e5);
+    pick(buttons[Math.max(0, first)], steps[Math.max(0, first)]);
+    img.onerror = () => {
+      img.removeAttribute("src");
+      img.alt = "The fronts charts need a signal.";
+    };
+    img.style.cursor = "zoom-in";
+    img.onclick = () => {
+      if (img.src) window.open(img.src, "_blank", "noopener");
+    };
+  }
+  fronts();
+  window.addEventListener("online", () => fronts());
+  const wp = todayStage() || { lat: TOWN[0], lon: TOWN[1] };
+  const windy = (o) => `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km%2Fh&zoom=9&overlay=${o}&product=ecmwf&level=surface&lat=36.97&lon=-25.10&detailLat=${wp.lat}&detailLon=${wp.lon}&marker=true&message=true`;
+  $("windy").src = windy("rain");
+  document.querySelectorAll("#tabs button").forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll("#tabs button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      $("windy").src = windy(b.dataset.o);
+    };
+  });
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
+if ('serviceWorker' in navigator && navigator.onLine) navigator.serviceWorker.ready.then(async () => {
+  const c = await caches.open('gr01-offline-v1');
+  for (const u of ['', 'map/', 'weather/']) { const url = new URL('../' + u, location.href).href; if (!(await c.match(url))) fetch(url).catch(() => {}); }
+}).catch(() => {});
+const smOfferReload = () => {
+  if (document.getElementById('sm-updated')) return;
+  const b = document.createElement('button'); b.id = 'sm-updated'; b.type = 'button';
+  b.style.cssText = 'position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:10000;background:#1f6f50;color:#fff;border:0;padding:9px 16px;border-radius:999px;font:600 14px system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+  b.textContent = 'A newer version is ready: tap to reload'; b.onclick = () => location.reload(); document.body.appendChild(b);
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'sm-updated') smOfferReload(); });
+{ const BUILD = 'c9fd23ca2f25'; let seen = Date.now();
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - seen < 10 * 60e3) return;
+    seen = Date.now();
+    try { const r = await fetch('../version.json', { cache: 'no-store' }); const v = r.ok && (await r.json()).v; if (v && v !== BUILD) smOfferReload(); } catch {}
+  }); }
+if (document.documentElement.classList.contains('sm-app')) {
+  const css = document.createElement('style');
+  css.textContent = '.sm-appnav{position:fixed;left:0;right:0;bottom:0;z-index:9000;display:flex;background:#fff;border-top:1px solid #d8dde0;padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);font:600 11px/1.2 system-ui,sans-serif}'
+    + '.sm-appnav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;color:#5f6b73;text-decoration:none}.sm-appnav a span{font-size:20px;line-height:1}.sm-appnav a[aria-current=page]{color:#1f6f50}'
+    + 'html.sm-app body.sm-doc{padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}html.sm-app #sm-updated{bottom:calc(66px + env(safe-area-inset-bottom,0px))!important}';
+  document.head.appendChild(css);
+  if ('weather/' !== 'map/') document.body.classList.add('sm-doc');
+  const nav = document.createElement('nav'); nav.className = 'sm-appnav'; nav.setAttribute('aria-label', 'Pages');
+  nav.innerHTML = [['', 'Guide', '📖'], ['map/', 'Map', '🗺️'], ['weather/', 'Weather', '🌦️']]
+    .map(([u, l, i]) => '<a href="../' + u + '"' + (u === 'weather/' ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + i + '</span>' + l + '</a>').join('');
+  document.body.appendChild(nav);
+}
+</script>
+</body></html>
