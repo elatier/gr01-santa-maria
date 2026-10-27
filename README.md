@@ -25,4 +25,7 @@ The guide isn't affiliated with the regional government, the trail's managers, o
 - Photos: Wikimedia Commons, credited on the guide page with their licences.
 - The full list of sources is at the end of the guide.
 
+The text, pages and code are under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); the route data and GPX
+files under the ODbL. See [LICENSE](LICENSE).
+
 The site is generated from the author's own notes; corrections are welcome as issues.

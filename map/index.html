@@ -2453,7 +2453,7 @@ const smOfferReload = () => {
   b.textContent = 'A newer version is ready: tap to reload'; b.onclick = () => location.reload(); document.body.appendChild(b);
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'sm-updated') smOfferReload(); });
-{ const BUILD = 'c9fd23ca2f25'; let seen = Date.now();
+{ const BUILD = '5b25dd30c282'; let seen = Date.now();
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - seen < 10 * 60e3) return;
     seen = Date.now();

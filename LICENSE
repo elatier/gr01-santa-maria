@@ -1,0 +1,11 @@
+The text, pages and code of this site are licensed under the Creative Commons
+Attribution-ShareAlike 4.0 International licence (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+The route, places and turns, and the GPX files in gpx/, are derived from
+OpenStreetMap data, © OpenStreetMap contributors, and are available under the
+Open Database Licence (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+
+Photos are from Wikimedia Commons under their own licences, credited on the
+guide page. The forecast comes from Open-Meteo (CC BY 4.0). Leaflet (BSD 2-clause)
+and leaflet-rotate (GPL-3.0) are loaded from unpkg and are not part of this repository.
