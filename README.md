@@ -1,18 +1,18 @@
 # GR01 Santa Maria: a walking guide, map and weather
 
 An independent guide to the **Grande Rota GR01** round the island of Santa Maria in the Azores, walked in five
-stages, with:
+stages. **Open it at https://santa-maria.valdas.uk/**, on a phone or a computer. It has:
 
-- **[The guide](./)**: each stage's distance, climbs, sights, where to eat and buy food, water, detours and safety.
-- **[The map](map/)**: the route, every café, shop, fountain and shelter with opening hours, turns, tips from
+- **[The guide](https://santa-maria.valdas.uk/)**: each stage's distance, climbs, sights, where to eat and buy food, water, detours and safety.
+- **[The map](https://santa-maria.valdas.uk/map/)**: the route, every café, shop, fountain and shelter with opening hours, turns, tips from
   walkers' reports, and a one-tap check-in that tells you where you are, the next turn, and when you'll reach the
   end of the stage and each stop at your own pace. It works without signal once opened, and can be added to the
   home screen as an app.
-- **[The weather](weather/)**: the forecast for each stage on the day you walk it, hour by hour for where you'll
+- **[The weather](https://santa-maria.valdas.uk/weather/)**: the forecast for each stage on the day you walk it, hour by hour for where you'll
   be then, with a go / caution / skip call for the exposed stretches.
-- **GPX files** in [gpx/](gpx/): the whole loop with food, water and shelter points, and one file per stage.
+- **GPX files** in this repo's [gpx/](gpx/) folder, also linked from the guide: the whole loop with food, water and shelter points, and one file per stage.
 
-Amenities and trail status were checked in October 2026. Opening hours change with the season, and the trail can
+Amenities and trail status were checked in October 2026, and the guide isn't kept up to date since. Opening hours change with the season, and the trail can
 close in places after storms: check the [Azores Trails alerts](https://trails.visitazores.com/en/alerts) before you go.
 The guide isn't affiliated with the regional government, the trail's managers, or any business it mentions.
 

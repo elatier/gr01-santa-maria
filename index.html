@@ -450,7 +450,7 @@ const smOfferReload = () => {
   b.textContent = 'A newer version is ready: tap to reload'; b.onclick = () => location.reload(); document.body.appendChild(b);
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'sm-updated') smOfferReload(); });
-{ const BUILD = '0c18a1b3bd12'; let seen = Date.now();
+{ const BUILD = '3763f88a3729'; let seen = Date.now();
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - seen < 10 * 60e3) return;
     seen = Date.now();
