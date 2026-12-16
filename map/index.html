@@ -66,7 +66,7 @@ body.ui-focus .where .sm-note.side{display:none}
 .followme{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:900;font:700 16px system-ui,sans-serif;padding:11px 18px;border-radius:999px;border:2px solid #1d2327;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.3)}
 .where .offbar{background:#c62828;color:#fff;border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:15px}.where .offbar.ok{background:#1f6f50}
 .where .apphow{font-size:12.5px;margin:8px 0 0;color:#3c474e}.where .appfirst{font-size:13px;margin:8px 0 0}.where .pmore .apphow button,.where.checkin .appfirst button{font:600 12.5px system-ui,sans-serif;border:1px solid #c9d1d6;background:#f6f8f9;color:#1d2327;border-radius:999px;padding:4px 10px;min-height:0;margin:3px 0;width:auto}
-.where .stagepick{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:7px 0 2px;font-size:13px}.where .stagepick span{font-weight:600;margin-right:2px}.where.checkin .stagepick button{font:600 13px system-ui,sans-serif;border:2px solid #c9d1d6;background:#fff;color:#1d2327;border-radius:999px;padding:3px 9px;min-height:0;width:auto;margin:0}.where.checkin .stagepick button.next{background:#1d2327;color:#fff}.where .stagenow{font-size:13px;margin:6px 0 0}
+.where .stagepick{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:7px 0 2px;font-size:13px}.where .stagepick span{font-weight:600;margin-right:2px}.where.checkin .stagepick button{font:600 13px system-ui,sans-serif;border:2px solid #c9d1d6;background:#fff;color:#1d2327;border-radius:999px;padding:3px 9px;min-height:0;width:auto;margin:0}.where.checkin .stagepick button.next{background:#1d2327;color:#fff}.where .stagenow{font-size:13px;margin:6px 0 0}.where .asof{font-size:12px;line-height:1.35;color:#5f6b73;margin:5px 0 0}
 .where .ftabs{display:flex;gap:4px;margin:0 0 4px}.where .out .ftabs button{font:600 13px system-ui,sans-serif;border:1px solid #c9d1d6;background:#fff;color:#3c474e;border-radius:999px;padding:4px 9px;min-height:0;min-width:0;margin:0;width:auto}
 .where .out .ftabs button[aria-selected=true]{background:#1d2327;border-color:#1d2327;color:#fff}.where .tp[hidden]{display:none}.where .f-dayhead{font-size:14px;margin:4px 0}.where .f-dayhead b{font-size:16px}.where .f-caut{font-size:13.5px;color:#b45309;margin:3px 0 0}body .where .tp .sm-hd{font-size:13.5px}
 body.ui-focus .where .x{font-size:13px;padding:4px 10px;border-width:1px;min-height:0}body.ui-focus .where .sm-turn small{font-size:13px;color:#3c474e}.where .f-chips{flex-wrap:wrap;row-gap:4px}
@@ -237,8 +237,9 @@ const sunsetOn = (date, lat, lon) => {
   const utc = Date.parse(date + "T00:00:00Z") + (720 - 4 * (lon - ha) - eq) * 6e4;
   return new Intl.DateTimeFormat("en-GB", { timeZone: "Atlantic/Azores", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(utc));
 };
-const STAGE_PICK = TODAY0 ? "" : '<div class="stagepick"><span>Walking today?</span>' + [1, 2, 3, 4, 5].map((n) => '<button type="button" data-stage="' + n + '"' + (n === NEXT_STAGE ? ' class="next"' : "") + ' style="border-color:' + DATA.stages[n - 1].color + '">Stage ' + n + "</button>").join("") + "</div>";
-const STAGE_NOW = TODAY0 ? '<p class="stagenow">Today: Stage ' + TODAY0 + ' · <a href="#" data-stage="0">change</a></p>' : "";
+const ASOF = '<p class="asof">Checked in October 2026 and not kept up to date since: hours and trail status change. A personal guide, not official advice.</p>';
+const STAGE_PICK = TODAY0 ? "" : '<div class="stagepick"><span>Walking today?</span>' + [1, 2, 3, 4, 5].map((n) => '<button type="button" data-stage="' + n + '"' + (n === NEXT_STAGE ? ' class="next"' : "") + ' style="border-color:' + DATA.stages[n - 1].color + '">Stage ' + n + "</button>").join("") + "</div>" + ASOF;
+const STAGE_NOW = TODAY0 ? '<p class="stagenow">Today: Stage ' + TODAY0 + ' · <a href="#" data-stage="0">change</a></p>' + ASOF : "";
 (DATA.huts || []).forEach((h) => {
   const st = DATA.stages[h.day - 1], to = TODAY0 && h.day !== TODAY0 ? G.otherdays : map;
   L.polyline(h.line, { color: "#fff", weight: 8 }).addTo(to);
@@ -1332,34 +1333,32 @@ const loadBox = () => {
 };
 const saveBox = (b2) => store.set(OUTBOX, JSON.stringify(b2.slice(-200)));
 let logState = "", syncEl = null, flushing = false;
+const TS = window.TripState, LOG_APP = "santa-maria", LOG_LIST = "checkins";
+const logId = (c) => `${c.t}-${c.dev || device}`;
+const waiting = () => (TS ? TS.pending(LOG_APP, LOG_LIST).length : 0) + loadBox().length;
 const showLog = () => {
   if (!syncEl || true) return;
-  const n = loadBox().length, name = store.get(WHO_KEY);
+  const n = waiting(), name = store.get(WHO_KEY);
   syncEl.innerHTML = logState === "off" || !n && !logState ? "" : `<small>Sent: ${n ? `${n} waiting for signal` : logState === "sent" ? "sent ✓" : "nothing to send"} · this phone: <a href="#" class="who">${esc(name || device)}</a></small>`;
 };
 const flush = async () => {
   if (flushing || true) return;
-  const box = loadBox();
-  if (!box.length) {
-    showLog();
-    return;
-  }
   flushing = true;
-  try {
-    const batch = box.slice(0, 100);
-    const r = await fetch("checkins.json", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(batch) });
-    if (r.ok) {
-      saveBox(loadBox().filter((x) => !batch.some((y) => y.t === x.t && !!y.del === !!x.del)));
-      logState = "sent";
-    } else logState = r.status === 503 ? "off" : "waiting";
-  } catch {
-    logState = "waiting";
+  for (const x of loadBox()) {
+    if (x.del) TS.remove(LOG_APP, LOG_LIST, logId(x));
+    else TS.save(LOG_APP, LOG_LIST, logId(x), x);
   }
+  saveBox([]);
+  const st = await TS.flush();
+  logState = st === "off" ? "off" : st === "sent" && !TS.pending(LOG_APP, LOG_LIST).length ? "sent" : "waiting";
   flushing = false;
   showLog();
 };
 const sendLog = (c, del) => {
-  saveBox([...loadBox(), del ? { t: c.t, dev: device, del: true } : { t: c.t, dev: device, who: store.get(WHO_KEY) || "", day: c.day ?? null, km: c.km ?? null, diff: c.diff ?? null, left: !!c.left, lat: c.lat ?? null, lon: c.lon ?? null, acc: c.acc ?? null, note: c.note || "" }]);
+  if (!TS) return;
+  const id = `${c.t}-${device}`;
+  if (del) TS.remove(LOG_APP, LOG_LIST, id);
+  else TS.save(LOG_APP, LOG_LIST, id, { t: c.t, dev: device, who: store.get(WHO_KEY) || "", day: c.day ?? null, km: c.km ?? null, diff: c.diff ?? null, left: !!c.left, lat: c.lat ?? null, lon: c.lon ?? null, acc: c.acc ?? null, note: c.note || "" });
   flush();
 };
 addEventListener("online", flush);
@@ -2453,7 +2452,7 @@ const smOfferReload = () => {
   b.textContent = 'A newer version is ready: tap to reload'; b.onclick = () => location.reload(); document.body.appendChild(b);
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'sm-updated') smOfferReload(); });
-{ const BUILD = '5b25dd30c282'; let seen = Date.now();
+{ const BUILD = '0c18a1b3bd12'; let seen = Date.now();
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - seen < 10 * 60e3) return;
     seen = Date.now();

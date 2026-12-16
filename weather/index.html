@@ -54,6 +54,7 @@ iframe{width:100%;height:520px;border:0;border-radius:10px;background:var(--soft
 </style><link rel="manifest" href="../app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GR01"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#ffffff"><link rel="apple-touch-icon" href="../app-icon-180.png"><script>if (navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) { document.documentElement.classList.add('sm-app'); const v = document.querySelector('meta[name=viewport]'); if (v && !/viewport-fit/.test(v.content)) v.content += ', viewport-fit=cover'; }</script></head><body>
 <p class="sub"><a href="../">← The guide</a> · <a href="../map/">The map</a></p>
 <h1>GR01 Santa Maria: weather for each stage</h1>
+<p class="note"><b>The forecast is live; the rest of this page was checked in October 2026 and isn't kept up to date.</b> This is a personal guide, not official advice: the go / caution / skip calls are there to help, and whether to walk is your call. Check the <a href="https://trails.visitazores.com/en/alerts" target="_blank" rel="noopener noreferrer">Azores Trails alerts</a> before you go.</p>
 <p class="note">Set the day you walk Stage 1 and the time you set off each day. Each stage is then forecast for its day, hour by hour, for where the timetable has you at each walking hour.</p>
 <p class="wx-status" id="status">Loading the forecast…</p>
 <p><button id="refresh" type="button">Update now</button></p>
@@ -768,7 +769,7 @@ const smOfferReload = () => {
   b.textContent = 'A newer version is ready: tap to reload'; b.onclick = () => location.reload(); document.body.appendChild(b);
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'sm-updated') smOfferReload(); });
-{ const BUILD = '5b25dd30c282'; let seen = Date.now();
+{ const BUILD = '0c18a1b3bd12'; let seen = Date.now();
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - seen < 10 * 60e3) return;
     seen = Date.now();

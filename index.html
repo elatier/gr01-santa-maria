@@ -37,6 +37,7 @@ figure{margin:1rem 0} figure img{display:block;max-width:100%} figcaption{font-s
 <p class="sub">An independent guide to the 79 km loop round the island, checked Oct 2026. It isn&#39;t affiliated with the trail&#39;s managers, Ilha a pé or any business it mentions.</p>
 <p class="links"><strong><a href="map/">Map</a></strong> · <strong><a href="weather/">Weather</a></strong> · GPX: <a href="gpx/gr01-santa-maria.gpx" download="gr01-santa-maria.gpx">the whole loop</a>, with every food, water and shelter point · <a href="gpx/stage-1.gpx" download="stage-1.gpx">Stage 1</a> · <a href="gpx/stage-2.gpx" download="stage-2.gpx">2</a> · <a href="gpx/stage-3.gpx" download="stage-3.gpx">3</a> · <a href="gpx/stage-4.gpx" download="stage-4.gpx">4</a> · <a href="gpx/stage-5.gpx" download="stage-5.gpx">5</a></p>
 <nav class="toc"><b>On this page</b> <a href="#using-the-map-and-weather-on-your-phone">On your phone</a><a href="#the-five-stages">The five stages</a><a href="#trail-status">Trail status</a><a href="#vila-do-porto">Vila do Porto</a><a href="#stage-1-vila-do-porto-malbusca">Stage 1</a><a href="#stage-2-malbusca-lapa">Stage 2</a><a href="#stage-3-lapa-norte">Stage 3</a><a href="#stage-4-norte-raposo">Stage 4</a><a href="#stage-5-raposo-vila-do-porto">Stage 5</a><a href="#water">Water</a><a href="#weather">Weather</a><a href="#good-to-know">Good to know</a><a href="#sources">Sources</a></nav>
+<p><strong>Not kept up to date since October 2026.</strong> Opening hours, prices and trail status change: check the <a href="https://trails.visitazores.com/en/alerts" target="_blank" rel="noopener noreferrer">Azores Trails alerts</a> and ring ahead before you go. This is a personal guide, not official advice. The timings and the weather page&#39;s go / caution / skip calls are there to help: whether to walk is your call.</p>
 <blockquote>
 <p><strong>Follow white over red.</strong> That&#39;s the Grande Rota. Yellow over red on its own is a short trail going somewhere else. The numbered posts count up towards each shelter, so a falling number means you&#39;ve turned round.</p>
 <p><strong>Two bits of the route are officially closed</strong> &quot;for safety or maintenance&quot; (checked Oct 2026): the shore path after Prainha on stage 1, and the climb from Maia up to Lapa on stage 2. Both have a way round, shown dashed on the map and in the GPX. See <a href="#trail-status">Trail status</a>.</p>
@@ -106,7 +107,7 @@ figure{margin:1rem 0} figure img{display:block;max-width:100%} figcaption{font-s
 <td>about 8 h</td>
 </tr>
 </tbody></table></div>
-<p>This split follows the four Ilha a pé shelters (Malbusca, Lapa, Norte and Raposo), bookable at <a href="https://ilhaape.com/booking" target="_blank" rel="noopener noreferrer">ilhaape.com</a>, with dinner and breakfast if you order them. The official GR01 is described in four stages: Vila do Porto → Cardal, Cardal → Norte, Norte → Bananeiras and Bananeiras → Vila do Porto. Ilha a pé&#39;s own trail map gives its five stages as 9.8, 12.2, 17.5, 19.5 and 22 km.</p>
+<p>This split follows the four Ilha a pé shelters (Malbusca, Lapa, Norte and Raposo), bookable at <a href="https://ilhaape.com/booking" target="_blank" rel="noopener noreferrer">ilhaape.com</a>, with dinner and breakfast if you order them. This guide covers only these shelters: other places to stay near the stage ends aren&#39;t covered. The official GR01 is described in four stages: Vila do Porto → Cardal, Cardal → Norte, Norte → Bananeiras and Bananeiras → Vila do Porto. Ilha a pé&#39;s own trail map gives its five stages as 9.8, 12.2, 17.5, 19.5 and 22 km.</p>
 <p><strong>Distances</strong> are measured on the official trail in OpenStreetMap, split at the shelters, with climb from 30 m elevation data. Times assume 4 km/h, plus 10 minutes per 100 m of climb, plus breaks and a lunch stop. The <a href="map/">map</a> and the <a href="weather/">weather</a> show sunset for your date and the latest start that still gets you to the shelter by sunset.</p>
 <h2 id="trail-status">Trail status</h2>
 <p>Checked Oct 2026. Trails here close and reopen after storms and landslides, so check the <a href="https://trails.visitazores.com/en/alerts" target="_blank" rel="noopener noreferrer">Azores Trails alerts</a> before you go and look out for tape and signs on the ground.</p>
@@ -449,7 +450,7 @@ const smOfferReload = () => {
   b.textContent = 'A newer version is ready: tap to reload'; b.onclick = () => location.reload(); document.body.appendChild(b);
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'sm-updated') smOfferReload(); });
-{ const BUILD = '5b25dd30c282'; let seen = Date.now();
+{ const BUILD = '0c18a1b3bd12'; let seen = Date.now();
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - seen < 10 * 60e3) return;
     seen = Date.now();
